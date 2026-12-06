@@ -2,21 +2,15 @@ esphome:
   name: daikin-air-sensor
   project:
     name: "DAIKIN.BRY88AB151K"
-    version: "PM2105" #根据PM2.5传感器型号选择，方便后续OTA查找文件
-    # version: "PM2005"
+    version: "PM2005" #根据PM2.5传感器型号选择，方便后续OTA查找文件
   name_add_mac_suffix: true
-  includes:
-    - "ze08-ch2o.h"
-    - "cm1106.h"
-    - "pm2105.h"  #根据PM2.5传感器型号选择
-    # - "pm2005.h"
 
 esp32:
   board: nodemcu-32s
 
 wifi: 
-  # ssid: 'L' #填写自己的WiFi及密码
-  # password: '1234567890'
+  ssid: "REPLACE_WITH_WIFI_SSID"
+  password: "REPLACE_WITH_WIFI_PASSWORD"
   ap:
     ssid: "DAIKIN Fallback Hotspot"
 
@@ -26,6 +20,7 @@ api:
   reboot_timeout: 0s
 
 ota:
+- platform: esphome
 
 web_server:
   port: 80
@@ -62,11 +57,16 @@ i2c:
   scl: 21
   scan: true
 
-custom_component:
-- lambda: |-
-    auto ze08 = new WinsenZE08Sensor(id(uart_ze08), id(ze08_ch2o));
-    App.register_component(ze08);
-    return {ze08};
+external_components:
+- source:
+    type: local
+    path: components
+  components: [daikin_legacy]
+
+daikin_legacy:
+  uart_id: uart_ze08
+  ch2o_sensor: ze08_ch2o
+
 sensor:
 - platform: template
   name: "DAIKIN CH2O Sensor"
@@ -75,28 +75,22 @@ sensor:
   state_class: measurement
   unit_of_measurement: "µg/m³"
   accuracy_decimals: 0
-- platform: custom
-  lambda: |-
-    auto cm1106Sensor = new CM1106Sensor(id(cm1106_uart), 10000);
-    App.register_component(cm1106Sensor);
-    return {cm1106Sensor};
-  sensors:
-  - name: "DAIKIN CO2 Sensor"
-    id: co2sensor
-    device_class: carbon_dioxide
-    state_class: measurement
-    unit_of_measurement: "ppm"
-- platform: custom
-  lambda: |-
-    auto pm25 = new pm2005();
-    App.register_component(pm25);
-    return {pm25};
-  sensors:
-  - name: "DAIKIN PM2.5 Sensor"
-    id: pm25sensor
-    device_class: pm25
-    state_class: measurement
-    unit_of_measurement: "µg/m³"
+- platform: daikin_legacy
+  kind: co2
+  uart_id: cm1106_uart
+  name: "DAIKIN CO2 Sensor"
+  id: co2sensor
+  device_class: carbon_dioxide
+  state_class: measurement
+  unit_of_measurement: "ppm"
+- platform: daikin_legacy
+  kind: pm25
+  i2c_id: pm25_bus
+  name: "DAIKIN PM2.5 Sensor"
+  id: pm25sensor
+  device_class: pm25
+  state_class: measurement
+  unit_of_measurement: "µg/m³"
 - platform: sgp30
   i2c_id: th_bus
   compensation:
@@ -143,14 +137,10 @@ switch:
   icon: mdi:led-off
   id: indicator
   optimistic: true
-- platform: custom
-  lambda: |-
-    auto cm1106Calib = new CM1106CalibrateSwitch(id(cm1106_uart));
-    App.register_component(cm1106Calib);
-    return {cm1106Calib};
-  switches:
-    id: calibration
-    internal: true
+- platform: daikin_legacy
+  uart_id: cm1106_uart
+  id: calibration
+  internal: true
 - platform: gpio
   pin: 4
   id: co2led

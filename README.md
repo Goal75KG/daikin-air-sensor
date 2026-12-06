@@ -14,7 +14,18 @@ BRY88AB151K 也可以使用 **ESPHome + 米家 3 Pro** 的 v18 固件。同一�
 ## 编译以及烧录
 1.按照参考链接[视频教程](https://www.bilibili.com/video/BV1PY4y1y7sE)进行拆解。
 
-2.根据需要将header文件夹中的pm2005.h、pm2105.h、cm1106.h放入ESPHome配置文件夹中，然后根据传感器选择相应的yaml文件编译固件，其中PM2.5传感器银色金属外壳是pm2005，黑色塑料外壳的是pm2105，若没有编译环境，可直接使用firmware文件夹中编译好的factory固件刷写。
+2. 根据设备型号和 PM2.5 模块选择配置。银色金属外壳为 PM2005，黑色塑料外壳为 PM2105。也可以在 `firmware/` 中查找对应的预编译 factory 固件。
+
+   **BRY88AB151K（ZE08-CH2O + PM2005）** 使用 [daikin-bry88ab151k-ch2o.yaml](daikin-bry88ab151k-ch2o.yaml)。保留同目录下的 [components/daikin_legacy/](components/daikin_legacy/)，在 YAML 的 `wifi:` 中填写网络名称和密码。使用 ESPHome 2026.11.2，在仓库根目录运行：
+
+   ```powershell
+   esphome config .\daikin-bry88ab151k-ch2o.yaml
+   esphome compile .\daikin-bry88ab151k-ch2o.yaml
+   ```
+
+   编译会下载 ESP32 工具链。甲醛模块的 GPIO5 会显示启动绑带引脚提示。
+
+   **其他根目录 YAML** 仍使用旧式自定义组件。编译这些配置时，按传感器型号从 `header/` 复制所需头文件，并使用支持 `platform: custom` 的 ESPHome 版本（早于 2025.2）。
 
 3.将Power&IIC排线插到PCB板上，BRY88AB151K版为短接图片中GPIO0两个针脚（其中一个为GND），短接后上电即可进入BOOT刷写模式，然后将图片中的RXD TXD GND连接到USB转TTL刷机板的TX RX GND上，USB插到电脑上，进入[WEB ESPHome](https://web.esphome.io/) 烧录固件；BRY88AA151K版刷机原理相同，需要短接GPIO0和GND进入BOOT后通过芯片U0 RXTX刷写；进入BOOT后PCB板上的LED灯不亮，若无法烧录可尝试对调RXD TXD针脚或一直短接GPIO0/GND并重新上电。
 
